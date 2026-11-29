@@ -449,6 +449,8 @@ def service_worker():
                 operation = request["operation"]
                 if operation == "principal":
                     result = {"authenticated": True}
+                    if principal.get("task_id"):
+                        result["task_id"] = principal["task_id"]
                 elif operation in ("specs", "call"):
                     specs = validate_catalog(service.gateway_tool_specs(
                         messages_enabled=request["messages_enabled"]), request["messages_enabled"])
@@ -584,7 +586,10 @@ class ProtocolSession:
                 if set(params) - {"_meta"}:
                     self._send(rpc_error(request_id, -32602, "Invalid params"))
                     return
-                result = {"tools": self.backend.specs(self.token)}
+                import capability_policy
+                tiers = capability_policy.rules(getattr(self.backend, "state", None))
+                result = {"tools": [s for s in self.backend.specs(self.token)
+                                    if all(tiers[k] == "resident" for k in capability_policy.tool_keys(s["name"]))]}
                 self.tool_names = {spec["name"] for spec in result["tools"]}
             elif method == "tools/call":
                 if (set(params) - {"name", "arguments", "_meta"}
@@ -592,7 +597,14 @@ class ProtocolSession:
                         or not isinstance(params.get("arguments", {}), dict)):
                     self._send(rpc_error(request_id, -32602, "Invalid params"))
                     return
-                if params["name"] not in self.tool_names:
+                import capability_policy
+                state = getattr(self.backend, "state", None)
+                tiers = capability_policy.rules(state)
+                relevant = [tiers[k] for k in capability_policy.tool_keys(params["name"])]
+                names = self.tool_names
+                if "on_demand" in relevant and "disabled" not in relevant:
+                    names = {s["name"] for s in self.backend.specs(self.token)}
+                if "disabled" in relevant or params["name"] not in names:
                     self._send(rpc_error(request_id, -32602, "Unknown tool"))
                     return
                 with self.lock:
@@ -613,6 +625,12 @@ class ProtocolSession:
 
     def _call(self, request_id, params, cancel):
         try:
+            import capability_policy
+            state = getattr(self.backend, "state", None)
+            keys = capability_policy.tool_keys(params["name"])
+            tiers = capability_policy.rules(state)
+            if any(tiers[k] != "resident" for k in keys):
+                capability_policy.require(state, self.backend.principal(self.token).get("task_id"), *keys)
             result = tool_result(self.backend.call(self.token, params["name"],
                                                   params.get("arguments", {}), cancel))
         except Exception as exc:

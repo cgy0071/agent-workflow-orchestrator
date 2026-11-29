@@ -951,6 +951,8 @@ def main():
         else:
             from executor_visibility import overview
             result = snapshot(args.state, getattr(args, "task", None))
+            import capability_policy
+            result["capability_tiers"] = capability_policy.summary(args.state)
             result["executor_overview"] = overview(args.state, result["tasks"], task=getattr(args, "task", None))
     else:
         with database(args.state) as con:

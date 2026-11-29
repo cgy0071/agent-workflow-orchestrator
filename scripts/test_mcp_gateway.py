@@ -180,6 +180,19 @@ class ProtocolTests(unittest.TestCase):
         tools = self.responses.get()["result"]["tools"]
         self.assertEqual({t["name"] for t in tools}, gateway.P0_TOOLS)
 
+    def test_policy_change_after_discovery_blocks_direct_call(self):
+        with tempfile.TemporaryDirectory() as root:
+            self.backend.state = root
+            self.initialize()
+            self.send("tools/list")
+            self.assertTrue(self.responses.get()["result"]["tools"])
+            (Path(root) / "capability-tiers.json").write_text('{"mcp.tools":"disabled"}')
+            self.send("tools/call", {"name": "awo_task_list", "arguments": {}})
+            self.assertIn("error", self.responses.get(timeout=3))
+            self.send("tools/list")
+            self.assertEqual(self.responses.get()["result"]["tools"], [])
+            self.assertEqual(self.backend.calls, [])
+
     def test_future_or_modern_version_negotiates_supported_legacy(self):
         result = self.initialize("2026-11-25")["result"]
         self.assertEqual(result["protocolVersion"], gateway.PROTOCOL_VERSION)

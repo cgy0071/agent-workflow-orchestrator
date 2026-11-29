@@ -342,6 +342,8 @@ def run_once(state, config, *, now=None, environ=None, dry_run=False, sender=Non
                 break
             channel = available[item["channel"]]
             try:
+                import capability_policy
+                capability_policy.require(state, item["task_id"], "notify.external")
                 (sender or send)(channel, item, now, environ)
                 result = conclude(con, item, now)
             except Exception as exc:

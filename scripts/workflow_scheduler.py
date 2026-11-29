@@ -209,6 +209,8 @@ def dispatch(state, request, message, actor, version, context, *, resources=None
     elif spec["adapter"] != "herdr":
         raise ValueError("unsupported worker send operation; use a verified command or Herdr adapter")
     # Queries can be repeated. Query failure never reserves or sends.
+    import capability_policy
+    capability_policy.worker(state, request["task_id"], spec)
     transport = transport or Transport(request)
     observed = transport.status(spec)
     if not identity_matches(observed.get("identity", {}), spec["expected_identity"]):
@@ -766,6 +768,8 @@ def continue_task(state, task, actor, version, context, *, transport=None, note=
                             (task,)).fetchone()[0]
         if again != len(done) or con.execute("SELECT status FROM tasks WHERE id=?", (task,)).fetchone()[0] != "running":
             raise ValueError("attempt changed while preparing the continuation; inspect again")
+        import capability_policy
+        capability_policy.worker(state, task, spec)
         journal(con, task, request.get("generation", 1), actor, "continue_reserved", attempt)
     sent = False
     try:
@@ -932,6 +936,8 @@ def main():
             else:
                 from executor_visibility import overview
                 result = snapshot(args.state, args.task)
+                import capability_policy
+                result["capability_tiers"] = capability_policy.summary(args.state)
                 result["executor_overview"] = overview(args.state, result["tasks"], task=args.task)
         else:
             who = (args.actor, args.version, args.context)

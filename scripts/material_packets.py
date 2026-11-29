@@ -124,9 +124,9 @@ def discover(api, creds, task):
             if cursor <= after:
                 raise ValueError("invalid cursor")
             after = cursor
-    if "note" in creds:
+    if "note" in creds or "pdf" in creds:
         from kb_host_bridge import material_grants
-        refs.extend(material_grants(api.state, api.project_root, creds["note"], task))
+        refs.extend(material_grants(api.state, api.project_root, creds.get("note") or creds["pdf"], task))
     return refs
 
 
