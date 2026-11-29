@@ -108,6 +108,7 @@ def initialize(directory, harness, executable, mode="one-shot", timeout=45, prov
     script = str(Path(__file__).resolve())
     base = [sys.executable, "-B", script, "--worker", str(root)]
     return {"adapter": "command", "harness": harness, "expected_identity": identity,
+            "executor_type": "ephemeral" if mode == "one-shot" else "bound",
             "model": requested.get("model"), "tool_profile": tool_profile,
             **({"max_tool_turns": max_tool_turns} if harness == "claude" else {}),
             "harness_version": version,

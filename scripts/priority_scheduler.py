@@ -1189,6 +1189,9 @@ def _publish_completion(con, request, detail, receipt, generation, actor):
             return None, report
     data = {"event_id": event_id, "request_sha256": control.digest(request),
             "report": report, "receipt": receipt, "created_at": control.stamp()}
+    from executor_visibility import delivery_source
+    binding = con.execute("SELECT data FROM tasks WHERE id=?", (request["task_id"],)).fetchone()
+    data["executor_source"] = delivery_source(json.loads(binding[0]), receipt)
     old = con.execute("SELECT data FROM events WHERE id=?", (event_id,)).fetchone()
     if old:
         if json.loads(old[0]).get("receipt") != receipt:
@@ -1474,6 +1477,9 @@ def review_in_transaction(con, project_id, actor, version, context, event_id, ev
               "path": str(path), "sha256": service._file_sha(path), "verdict": verdict,
               "action": cfg["workflow"]["transitions"][verdict], "actor": who,
               "workflow_config_sha256": control.digest(cfg), "reviewed_at": control.stamp()}
+    if verdict == "accept":
+        from executor_visibility import require_registered_delivery
+        require_registered_delivery(json.loads(task["data"]), json.loads(event["data"]))
     # Validate using the original review/receipt validators before recording.
     synthetic_event = dict(event, status="reviewed")
     state, problems = service._review_check(task, request, synthetic_event, result)

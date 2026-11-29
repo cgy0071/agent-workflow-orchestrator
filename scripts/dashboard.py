@@ -457,6 +457,7 @@ svg line.grid { stroke:var(--line); stroke-width:1 } svg text.axis { font-size:1
       <button id="open-state" class="primary" type="button">Open</button></div>
     <p id="picker-error" class="error" role="alert"></p></section>
   <div class="grid" id="main">
+    <section class="panel wide"><h2>Executor overview</h2><div id="executor-view"></div></section>
     <section class="panel wide"><h2>Current workflow capabilities</h2><div class="cards" id="capabilities"></div></section>
     <section class="panel wide hidden" id="chat-panel"><div class="panel-head"><h2>Chat with a role</h2>
       <span class="panel-caption" id="chat-caption">Sent by the bound controller</span></div>
@@ -1263,6 +1264,12 @@ svg line.grid { stroke:var(--line); stroke-width:1 } svg text.axis { font-size:1
       'This controller only; other controllers are not counted.');
     capability('Client bindings', [['Recognized active clients', cap.clients.join(', ') || 'None recorded']],
       'Native Claude uses Kedaya DeepSeek Flash. Bindings do not verify login or a live model session.');
+    const view = data.executor_overview || {}, executorBox = id('executor-view');
+    executorBox.replaceChildren();
+    add(executorBox, 'h3', '', 'Registered executors');
+    for (const r of view.registered || []) add(executorBox, 'div', '', [r.role, r.type, r.client, r.directory, r.locator, r.verification].join(' | '));
+    add(executorBox, 'h3', '', 'Unregistered sources');
+    for (const w of view.warnings || []) add(executorBox, 'div', '', w.source + ' | ' + w.locator + ' | Inspect before review');
     const resources = id('resources'); resources.replaceChildren();
     const caps = data.resource_capacities;
     if (!Object.keys(caps).length) add(resources, 'p', 'muted', 'No named resource limits are set for this workflow.');
