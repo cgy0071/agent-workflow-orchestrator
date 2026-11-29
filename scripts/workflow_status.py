@@ -207,7 +207,9 @@ def summarize(state, task=None, stale_after=900, now=None):
     if task and task not in rows:
         raise ValueError("unknown task")
     selected = [row for key, row in sorted(rows.items()) if task is None or key == task]
-    return {"read_only": True, "tasks": selected, "resource_capacities": raw["resources"],
+    from executor_visibility import overview
+    return {"read_only": True, "executor_overview": overview(state, raw["tasks"], task=task),
+            "tasks": selected, "resource_capacities": raw["resources"],
             "claims": raw["claims"], "alerts": [{"task_id": row["task_id"], "warnings": row["warnings"]}
                                                for row in selected if row["warnings"]]}
 
@@ -406,6 +408,11 @@ def format_text(summary):
                      "; reviews: " + (", ".join(row["review_verdicts"]) or "none"))
         if row.get("blocking_reason"): lines.append("  reason: " + row["blocking_reason"])
         if row["warnings"]: lines.append("  warnings: " + ", ".join(row["warnings"]))
+    view = summary.get("executor_overview", {})
+    for item in view.get("registered", []):
+        lines.append("Executor: " + " | ".join(item.values()))
+    for item in view.get("warnings", []):
+        lines.append("Unregistered source: " + " | ".join(item.values()))
     capacities = summary["resource_capacities"]
     if capacities:
         used = {key: sum(claim["resources"].get(key, 0) for claim in summary["claims"]) for key in capacities}

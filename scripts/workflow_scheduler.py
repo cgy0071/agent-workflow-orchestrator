@@ -929,7 +929,10 @@ def main():
             if args.summary or args.format == "text":
                 from workflow_status import summarize
                 result = summarize(args.state, args.task, args.stale_after)
-            else: result = snapshot(args.state, args.task)
+            else:
+                from executor_visibility import overview
+                result = snapshot(args.state, args.task)
+                result["executor_overview"] = overview(args.state, result["tasks"], task=args.task)
         else:
             who = (args.actor, args.version, args.context)
             if args.command == "migrate": result = migrate(args.state, *who)

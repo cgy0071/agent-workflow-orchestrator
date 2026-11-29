@@ -353,6 +353,9 @@ def bind(state, role, spec, observed, mode="worker", policy="inbox_only", defer=
         record = {"instance_id": uuid.uuid4().hex, "role": role, "version": version, "mode": mode,
                   "context_policy": policy, "spec": spec, "observed_identity": observed,
                   "reason": reason, "created_at": stamp()}
+        if mode == "worker":
+            from executor_visibility import executor_type
+            record["executor_type"] = executor_type(spec)
         check_binding_conflict(con, record)
         status = "pending" if defer else "active"
         retired = con.execute("SELECT data FROM bindings WHERE role=? AND status='active'", (role,)).fetchone()
@@ -620,7 +623,7 @@ def publish_event(state, request, report, receipt=None):
     if not request.get("dispatch_confirmed"):
         raise ValueError("confirm dispatch before publishing monitor events")
     with database(state) as con:
-        task = con.execute("SELECT request_hash FROM tasks WHERE id=? AND nonce=?",
+        task = con.execute("SELECT request_hash,data FROM tasks WHERE id=? AND nonce=?",
                            (request["task_id"], request["nonce"])).fetchone()
         if not task or task[0] != digest(request):
             raise ValueError("monitor request is not the registered frozen request")
@@ -634,6 +637,9 @@ def publish_event(state, request, report, receipt=None):
         event_id = digest(identity)
         data = {"event_id": event_id, "request_sha256": digest(request), "report": report,
                 "receipt": receipt, "created_at": stamp()}
+        if report["status"] == "review_ready":
+            from executor_visibility import delivery_source
+            data["executor_source"] = delivery_source(json.loads(task["data"]), receipt)
         inserted = con.execute("INSERT OR IGNORE INTO events VALUES (?,?,?,?,?,?)", (event_id, request["task_id"],
                     request["nonce"], request["reviewer"]["role"], "pending", json.dumps(data)))
         from workflow_scheduler import has_schema, journal
@@ -747,6 +753,9 @@ def record_review(state, event_id, actor, version, context, file, verdict):
             raise ValueError("only review_ready delivery can be accepted")
         if verdict == "accept" and task_status == "resolved":
             raise ValueError("a closed task attempt cannot be accepted")
+        if verdict == "accept":
+            from executor_visibility import require_registered_delivery
+            require_registered_delivery(task_data, json.loads(event["data"]))
         result = {"event_id": event_id, "task_id": event["task"], "nonce": event["nonce"],
                   "path": str(path), "sha256": hashlib.sha256(raw).hexdigest(), "verdict": verdict,
                   "action": cfg["workflow"]["transitions"][verdict], "actor": who,
@@ -939,7 +948,10 @@ def main():
         if args.summary or args.format == "text":
             from workflow_status import summarize
             result = summarize(args.state, getattr(args, "task", None), args.stale_after)
-        else: result = snapshot(args.state, getattr(args, "task", None))
+        else:
+            from executor_visibility import overview
+            result = snapshot(args.state, getattr(args, "task", None))
+            result["executor_overview"] = overview(args.state, result["tasks"], task=getattr(args, "task", None))
     else:
         with database(args.state) as con:
             table = "bindings" if args.command == "bindings" else "events"

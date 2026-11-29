@@ -62,7 +62,16 @@ class WorkflowTests(unittest.TestCase):
 
     def event(self, status="review_ready"):
         self.register()
-        return control.publish_event(self.state, self.req, {"status": status})
+        receipt = None
+        if status == "review_ready":
+            for name in ("HANDOFF.md", "RESULT.md"):
+                (self.root / name).write_text("TASK-ONE nonce-one", encoding="utf-8")
+            class Completed:
+                def status(inner, spec):
+                    return {"identity": spec["expected_identity"], "status": "done", "completion_seq": 11}
+            observed, _, _, receipt = monitor.inspect_once(self.req, Completed())
+            self.assertEqual(observed, status)
+        return control.publish_event(self.state, self.req, {"status": status}, receipt)
 
     def review(self, event, verdict="accept"):
         control.acknowledge(self.state, event, *self.actor())

@@ -67,6 +67,7 @@ class GateTests(unittest.TestCase):
         self.evidence.write_text(json.dumps({"refs": [], "terms": [], "coinages": [], "judgments": judgments or []}), encoding="utf-8")
         (self.root / "HANDOFF.md").write_text("TASK-ONE nonce-one", encoding="utf-8")
         receipt_data = {"task_id": self.req["task_id"], "nonce": self.req["nonce"],
+                   "executor_identity": self.req["worker"]["expected_identity"],
                         "artifacts": [monitor_task.checked_artifact(self.root, "delivery.json")],
                         "binding_artifact": monitor_task.checked_artifact(self.root, "HANDOFF.md")}
         self.ev = control.publish_event(self.state, self.req, {"status": "review_ready"},
@@ -137,6 +138,7 @@ class GateTests(unittest.TestCase):
             self.assertFalse(con.execute("SELECT * FROM notifications").fetchall())
             self.assertFalse(con.execute("SELECT * FROM reviews").fetchall())
         receipt = {"task_id": self.req["task_id"], "nonce": self.req["nonce"],
+                   "executor_identity": self.req["worker"]["expected_identity"],
                    "artifacts":[monitor_task.checked_artifact(self.root, "delivery.json")],
                    "binding_artifact":monitor_task.checked_artifact(self.root, "HANDOFF.md")}
         self.ev = control.publish_event(self.state, self.req, {"status":"review_ready"}, receipt)

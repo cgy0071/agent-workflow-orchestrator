@@ -458,6 +458,7 @@ def inspect_once(request, transport, idle_since=None, now=None):
                 raise ValueError("completion marker missing from worker output")
             account = worker_report(text)
             receipt = {"task_id": request["task_id"], "nonce": request["nonce"],
+                       "executor_identity": {k: state["identity"][k] for k in worker["expected_identity"]},
                        "completion_seq": state["completion_seq"],
                        "sequence_source": state.get("sequence_source", "completion_seq"), "artifacts": artifacts,
                        "binding_artifact": binding}

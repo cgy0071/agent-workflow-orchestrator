@@ -214,6 +214,19 @@ class DashboardTests(unittest.TestCase):
         cap = dashboard.capability_summary(self.state, {"tasks": tasks, "claims": []}, [{"bindings": bindings}])
         self.assertEqual((cap["capacity_waits"], cap["clients"]), (2, ["claude"]))
 
+    def test_executor_overview_is_separate_and_redacted(self):
+        code, data, _ = self.http("GET", "/api/status")
+        self.assertEqual(code, 200)
+        view = data["executor_overview"]
+        self.assertEqual(len(view["registered"]), 2)
+        self.assertIn("executor", {r["role"] for r in view["registered"]})
+        self.assertEqual(view["warnings"], [])
+        for row in view["registered"]:
+            self.assertEqual(row["verification"], "not_probed")
+            self.assertTrue(row["directory"].startswith("dir-"))
+            self.assertNotIn("argv", str(row))
+        self.assertIn('id="executor-view"', self.http("GET", "/")[1])
+
     def test_status_never_writes_or_queries_adapters(self):
         database = self.state / "workflow.sqlite3"
         before = database.read_bytes()

@@ -59,6 +59,7 @@ class ActionReviewTests(unittest.TestCase):
                 {"project": p, "concept": "C", "name": p} for p in ("P", "Q")]}))
         (self.root / "HANDOFF.md").write_text("TASK-ONE nonce-one")
         receipt = {"task_id": self.req["task_id"], "nonce": self.req["nonce"],
+                   "executor_identity": self.req["worker"]["expected_identity"],
                    "artifacts": [monitor_task.checked_artifact(self.root, "delivery.json")],
                    "binding_artifact": monitor_task.checked_artifact(self.root, "HANDOFF.md")}
         self.event = control.publish_event(self.state, self.req, {"status": "review_ready"}, receipt)
