@@ -12,6 +12,18 @@
 
 你只需定好目标和允许修改的范围。**Planner（规划者）**把需求拆成清晰的任务书，向 **Executor（执行者）**只派发一次；后台脚本低成本盯住交付进度；交付完成后，**Reviewer（审核者）**独立检查测试与证据，给出**通过、返工或拒绝**的结论。互不依赖的任务可以并行，有先后依赖的步骤必须等前置审核通过才会启动。
 
+## 让 AI 帮你一键部署与体验
+
+不用自己手动敲命令。把下面这段话直接发给你的本地 AI 助手（Codex、Claude Code、Antigravity CLI (agy) 或 Cursor），1 分钟跑通离线演示（不耗任何模型额度）：
+
+~~~text
+请按 agent-workflow-orchestrator 仓库里的 docs/setup.zh-CN.md 帮我部署并体验。
+先检查本机的 Git、Python 3.10+ 和已安装的 AI 客户端；问清楚我要装在哪个目录，只在新子目录里使用手册指定的正式版本。
+装完后只运行 demo_scheduler.py 和 workflow_control.py status 跑一遍离线演示（把演示状态写到新的临时目录）。
+不要改动我现有的项目、账号或密钥，不要发起付费模型调用或真实派工。
+最后告诉我演示结果和下一步该怎么接管我自己的项目，等我决定。
+~~~
+
 ## 架构与可选模块
 
 ![客户端、知识授权、状态面板和通知分别接在哪里](docs/images/integrations-overview.zh-CN.svg)
@@ -93,18 +105,6 @@ python -B scripts/awo_project.py materials --state <状态目录> --project-root
 3. **每项任务只派发一次**：发送结果不确定时只记录异常等你排查，绝不盲目重发，也不代点权限弹窗。
 4. **单一控制者，严禁自审**：切换控制窗口后旧窗口立即失效；干活的执行者绝不能审核自己的交付。
 5. **外部消息只是参考资料**：外部渠道发来的消息不能直接授权开工。
-
-## 让 AI 帮你一键部署与体验
-
-不用自己手动敲命令。把下面这段话直接发给你的本地 AI 助手（Codex、Claude Code、Antigravity CLI (agy) 或 Cursor），1 分钟跑通离线演示（不耗任何模型额度）：
-
-~~~text
-请按 agent-workflow-orchestrator 仓库里的 docs/setup.zh-CN.md 帮我部署并体验。
-先检查本机的 Git、Python 3.10+ 和已安装的 AI 客户端；问清楚我要装在哪个目录，只在新子目录里使用手册指定的正式版本。
-装完后只运行 demo_scheduler.py 和 workflow_control.py status 跑一遍离线演示（把演示状态写到新的临时目录）。
-不要改动我现有的项目、账号或密钥，不要发起付费模型调用或真实派工。
-最后告诉我演示结果和下一步该怎么接管我自己的项目，等我决定。
-~~~
 
 ## 深入阅读
 

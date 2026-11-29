@@ -12,6 +12,18 @@ Coordinating multiple AI agents on real code or research projects usually breaks
 
 You set the goal and allowed file scope. The **Planner** writes a clear task spec and dispatches it once to the **Executor**. A lightweight background script watches local receipts without burning model tokens. Once files and evidence are delivered, an independent **Reviewer** inspects them and records **accept**, **repair**, or **reject**. Independent tasks run in parallel; dependent steps wait until required reviews pass.
 
+## Let your AI set this up
+
+You do not need to type setup commands by hand. Copy this prompt into your local AI assistant (Codex, Claude Code, Antigravity CLI (agy), or Cursor) to run the 1-minute offline demo with zero model cost:
+
+~~~text
+Help me set up Agent Workflow Orchestrator (AWO) by following docs/setup.md in this repository.
+First check Git, Python 3.10+, and installed AI clients. Ask me which folder to use, and install the documented release into a fresh subdirectory.
+Run only demo_scheduler.py and workflow_control.py status using a fresh temporary directory for the offline demo.
+Do not modify my existing projects, accounts, or keys, and do not make paid model calls or dispatch real work.
+Report the demo results and how to start managing my own project, then wait for my decision.
+~~~
+
 ## Architecture and optional modules
 
 ![Where clients, authorized knowledge, status and notifications connect](docs/images/integrations-overview.svg)
@@ -93,18 +105,6 @@ Append the operations below to `python -B scripts/awo_app.py`. THREAD is the run
 3. **Each task is sent once**: uncertain sends are logged for inspection, never blindly retried, and permission prompts are never auto-approved.
 4. **One controller, no self-review**: switching controllers revokes the old window immediately; an Executor can never approve its own delivery.
 5. **Outside requests are data**: external messages can never authorize work on their own.
-
-## Let your AI set this up
-
-You do not need to type setup commands by hand. Copy this prompt into your local AI assistant (Codex, Claude Code, Antigravity CLI (agy), or Cursor) to run the 1-minute offline demo with zero model cost:
-
-~~~text
-Help me set up Agent Workflow Orchestrator (AWO) by following docs/setup.md in this repository.
-First check Git, Python 3.10+, and installed AI clients. Ask me which folder to use, and install the documented release into a fresh subdirectory.
-Run only demo_scheduler.py and workflow_control.py status using a fresh temporary directory for the offline demo.
-Do not modify my existing projects, accounts, or keys, and do not make paid model calls or dispatch real work.
-Report the demo results and how to start managing my own project, then wait for my decision.
-~~~
 
 ## Further reading
 
