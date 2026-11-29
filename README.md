@@ -51,6 +51,19 @@ python -B scripts/awo_project.py materials --state <STATE_DIR> --project-root <P
 ### 6. External inbox and proactive alerts
 External channels can drop signed requests into an inbox via `owner_intake.py` for Planner inspection, while `owner_notify.py` pushes authorized alerts to a file, webhook, or command on permission prompts, stalls, or review-ready deliveries.
 
+## What to say to your AI
+
+For study and passage selection, use the MAID study interface. The other workflow operations are available in AWO.
+
+| I want to... | Say this |
+|---|---|
+| Find my tools | Scan the native CLIs on this computer and create a private `lanes.json`. If it already exists, show me the available lanes without overwriting it. |
+| Learn without starting a task | Open the knowledge library for study only. I understand cache hits; teach me when to evict an entry. Separate cited passages from your explanations, then quiz me. Do not dispatch work. |
+| Turn a passage into a draft | Use the original passage I selected, not your analogy. Check that the target task may read it. Show me a draft with its source and location; do not start it. |
+| Scope a task by topic | Find authorized performance reports about caching and show me the matches. After I select the evidence, draft a task for the executor lane I name. Limit edits to `src/app.py`; wait for my confirmation before dispatch. |
+| Check results and request a repair | Show me what changed, what was tested, and what remains open. Was it delivered or accepted? If the reviewer requested repairs, prepare a linked attempt for just those items and keep the previous review visible. |
+| Take over interrupted work | Inspect the last receipt and uncommitted changes without changing anything. Tell me whether the old worker can still write. Show which options are available: continue, take over manually, or reassign to another lane. Wait for my choice. |
+
 ## Everyday tasks: from research to handoff
 
 From the AWO checkout, run `python -B scripts/awo_project.py discover-cli` to inspect local CLIs; add `--write-lanes lanes.json` to create a private lane configuration. Discovery does not dispatch work.
