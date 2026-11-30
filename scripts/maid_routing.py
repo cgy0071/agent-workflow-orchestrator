@@ -66,6 +66,8 @@ def select(catalog, project, material, spec, thread):
         identity = service_access.principal(state, str(source_root), token)
         if identity.get("knowledge_id") != doc_id:
             raise ValueError("Credential must be scoped to the selected document")
+        import capability_policy
+        capability_policy.require(state, identity.get("task_id"), "knowledge.doc")
         body, citation = read_document(ServiceBackend(state, str(source_root), extensions_enabled=True),
                                        token, doc_id)
     except Exception as exc:

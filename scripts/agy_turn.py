@@ -60,12 +60,16 @@ def main(argv=None):
     parser.add_argument("harness", choices=["agy"])
     parser.add_argument("--model", required=True, help="Gemini model ID from agy models")
     parser.add_argument("--prompt", required=True)
+    parser.add_argument("--state")
+    parser.add_argument("--task")
     args = parser.parse_args(argv)
     if not re.fullmatch(r"gemini-[A-Za-z0-9_.-]+", args.model):
         parser.error("Select a Gemini model ID from agy models.")
     if not args.prompt.strip() or args.prompt.startswith("-"):
         parser.error("Provide a nonempty prompt starting with text.")
     try:
+        import capability_policy
+        capability_policy.require(args.state, args.task, "cli.agy")
         output = turn(args.model, args.prompt)
     except (ProbeError, OSError, ValueError, subprocess.TimeoutExpired) as exc:
         print(json.dumps({"status": "failed", "error": str(exc) if isinstance(exc, ProbeError)

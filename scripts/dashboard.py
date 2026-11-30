@@ -457,6 +457,7 @@ svg line.grid { stroke:var(--line); stroke-width:1 } svg text.axis { font-size:1
       <button id="open-state" class="primary" type="button">Open</button></div>
     <p id="picker-error" class="error" role="alert"></p></section>
   <div class="grid" id="main">
+    <section class="panel wide"><h2>Capability tiers</h2><div id="tiers-view"></div></section>
     <section class="panel wide"><h2>Executor overview</h2><div id="executor-view"></div></section>
     <section class="panel wide"><h2>Current workflow capabilities</h2><div class="cards" id="capabilities"></div></section>
     <section class="panel wide hidden" id="chat-panel"><div class="panel-head"><h2>Chat with a role</h2>
@@ -1264,6 +1265,7 @@ svg line.grid { stroke:var(--line); stroke-width:1 } svg text.axis { font-size:1
       'This controller only; other controllers are not counted.');
     capability('Client bindings', [['Recognized active clients', cap.clients.join(', ') || 'None recorded']],
       'Native Claude uses Kedaya DeepSeek Flash. Bindings do not verify login or a live model session.');
+    id('tiers-view').textContent = Object.entries(data.capability_tiers || {}).map(([k,v]) => k + ': ' + (v.join(', ') || '-')).join(' | ');
     const view = data.executor_overview || {}, executorBox = id('executor-view');
     executorBox.replaceChildren();
     add(executorBox, 'h3', '', 'Registered executors');

@@ -372,13 +372,17 @@ def main(argv=None):
         type=Path,
         help="Validate an existing lanes.json file without scanning.",
     )
+    parser.add_argument("--state", type=Path, help="Project state for capability filtering")
     args = parser.parse_args(argv)
+    import capability_policy
+    tiers = capability_policy.rules(args.state)
     try:
         if args.validate_lanes:
             config = load_lanes(args.validate_lanes)
-            print(json.dumps({"valid": True, "lanes": sorted(config["lanes"]), "authorized": False}, indent=2))
+            print(json.dumps({"valid": True, "lanes": sorted(k for k, v in config["lanes"].items() if tiers.get("cli." + v["cli"]) == "resident"), "authorized": False}, indent=2))
             return 0
         clis = [c.strip() for c in args.clis.split(",") if c.strip()] if args.clis else None
+        clis = [c for c in (SUPPORTED_CLIS if clis is None else clis) if tiers.get("cli." + c) == "resident"]
         discovered = discover_all(clis=clis, check_version=not args.no_version)
         config = build_default_lanes(discovered)
         output = {

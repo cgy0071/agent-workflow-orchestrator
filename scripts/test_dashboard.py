@@ -214,6 +214,14 @@ class DashboardTests(unittest.TestCase):
         cap = dashboard.capability_summary(self.state, {"tasks": tasks, "claims": []}, [{"bindings": bindings}])
         self.assertEqual((cap["capacity_waits"], cap["clients"]), (2, ["claude"]))
 
+    def test_tier_overview_is_read_only(self):
+        (self.state / "capability-tiers.json").write_text('{"mcp.tools":"disabled"}')
+        code, data, _ = self.http("GET", "/api/status")
+        self.assertEqual(code, 200)
+        self.assertEqual(data["capability_tiers"]["disabled"], ["mcp.tools"])
+        self.assertIn('id="tiers-view"', self.http("GET", "/")[1])
+        self.assertFalse((self.state / "capability-approvals.sqlite3").exists())
+
     def test_executor_overview_is_separate_and_redacted(self):
         code, data, _ = self.http("GET", "/api/status")
         self.assertEqual(code, 200)
