@@ -2,6 +2,7 @@
 import sys
 
 COMMANDS = {
+    "gc": ("artifact_lifecycle", "Preview or reclaim settled task artifacts"),
     "confirm-capability": ("capability_policy", "Confirm one task-scoped capability invocation"),
     "materials": ("material_packets", "Search authorized document and task-source excerpts"),
     "schedule": ("project_schedule", "Queue, dispatch and inspect tasks in a shared project ledger"),

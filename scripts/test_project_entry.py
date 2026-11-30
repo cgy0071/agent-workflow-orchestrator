@@ -32,6 +32,10 @@ import sys
 mode_path = os.environ["AWO_ENTRY_FIXTURE_MODE"]
 mode = json.loads(Path(mode_path).read_text(encoding="utf-8"))
 prompt = sys.argv[-1]
+if mode.get("verify_scratch"):
+    scratch = Path(os.environ["AWO_SCRATCH_DIR"])
+    assert scratch.is_dir() and all(os.environ[k] == str(scratch) for k in ("TMP", "TEMP", "TMPDIR"))
+    (scratch / "agent-temporary.txt").write_text("test")
 
 
 def emit(text):
@@ -386,11 +390,22 @@ class ProjectEntryTests(unittest.TestCase):
         root = self.run_dir("land")
         target = self.target("land")
         self.assertEqual(self.fixture.prepare(root, target)[0], 0)
-        env = self.fixture.write_mode()
+        env = self.fixture.write_mode(verify_scratch=True)
         rc, payload, err = self.fixture.cli("run", "--plan", str(root / "plan.json"),
                                             "--confirm-execute", env=env)
         self.assertEqual(rc, 0, msg=(payload, err))
         self.assertEqual(payload["status"], "LANDED", msg=(payload, err))
+        manifest, = (root / "runs").rglob("manifest.json")
+        files = json.loads(manifest.read_text())["files"]
+        self.assertIn(["agent-temporary.txt", 4], files["scratch"])
+        self.assertFalse((manifest.parent / "scratch").exists())
+        self.assertTrue(list((manifest.parent / "archive").iterdir()))
+        for mode in ([], ["--dry-run"], ["--apply"]):
+            gc = subprocess.run([PYTHON, "-B", str(ENTRY.with_name("awo_project.py")),
+                                 "gc", "--plan", str(root / "plan.json"), *mode],
+                                capture_output=True, text=True)
+            self.assertEqual(gc.returncode, 0, gc.stdout + gc.stderr)
+            self.assertEqual(json.loads(gc.stdout)["bytes"], 0)
         candidate = payload["candidate_commit"]
         self.assertEqual(git(root / "repo", "rev-parse", target), candidate)
         self.assertEqual(git(root / "repo", "show", target + ":app.py"), APP_FIXED.strip())

@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+from artifact_lifecycle import child_env
 import subprocess
 import sys
 import uuid
@@ -279,7 +280,7 @@ def send(directory, payload):
                                        "directory": str(directory), "baseline": current["completion_seq"]})
         with (directory / "runner.log").open("wb") as log:
             proc = subprocess.Popen([sys.executable, "-B", str(Path(__file__).resolve()), "--worker", str(root),
-                                     "run", "--job", str(directory / "job.json")], stdout=log, stderr=log,
+                                     "run", "--job", str(directory / "job.json")], stdout=log, stderr=log, env=child_env(),
                                     creationflags=0x08000000 if os.name == "nt" else 0)
         save_json(root / "active.json", {"task_id": payload["task_id"], "nonce": payload["nonce"],
                                        "directory": str(directory), "baseline": current["completion_seq"],
