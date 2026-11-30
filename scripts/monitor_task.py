@@ -8,6 +8,7 @@ import math
 import os
 import re
 from pathlib import Path
+from artifact_lifecycle import child_env
 import subprocess
 import time
 import uuid
@@ -204,7 +205,7 @@ class Transport:
     def run(self, argv, cwd=None):
         if not isinstance(argv, list) or not argv or not all(isinstance(x, str) for x in argv):
             raise ValueError("command must be a nonempty argv list")
-        proc = subprocess.run(argv, cwd=cwd, capture_output=True, encoding="utf-8",
+        proc = subprocess.run(argv, cwd=cwd, env=child_env(), capture_output=True, encoding="utf-8",
                               errors="replace", timeout=self.timeout, shell=False)
         if proc.returncode:
             raise RuntimeError("adapter command exited " + str(proc.returncode) + ": " + proc.stderr[:300])

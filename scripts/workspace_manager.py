@@ -17,6 +17,7 @@ import re
 import secrets
 import sqlite3
 import stat
+from artifact_lifecycle import child_env
 import subprocess
 import threading
 import uuid
@@ -207,7 +208,7 @@ def run_argv(argv, *, cwd, timeout=COMMAND_TIMEOUT, max_bytes=MAX_COMMAND_BYTES)
     env = {key: val for key, val in os.environ.items() if not key.upper().startswith('GIT_')}
     env.update(GIT_CONFIG_NOSYSTEM='1', GIT_CONFIG_GLOBAL=os.devnull,
                GIT_TERMINAL_PROMPT='0', GIT_OPTIONAL_LOCKS='0', GIT_LFS_SKIP_SMUDGE='1')
-    proc = subprocess.Popen(list(argv), cwd=str(cwd), env=env, stdin=subprocess.DEVNULL,
+    proc = subprocess.Popen(list(argv), cwd=str(cwd), env=child_env(env), stdin=subprocess.DEVNULL,
                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, shell=False)
     output = [bytearray(), bytearray()]
     overflow = threading.Event()

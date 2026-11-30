@@ -792,7 +792,12 @@ def _prepare_into(spec, spec_path, out, route=None, material=None):
         "monitor": {"interval_seconds": 1, "settle_grace_seconds": 3,
                     "command_timeout_seconds": 15},
     }
-    delivery = allocate(request, out / "delivery")
+    import artifact_lifecycle as artifacts
+    created_at = monitor_task.utc_now()
+    artifact_root = artifacts.directory({"derived": {"created_at": created_at,
+        "paths": {"root": str(out)}, "task_id": task_id, "project_id": project_id}})
+    (artifact_root / "scratch").mkdir(parents=True)
+    delivery = allocate(request, artifact_root / "delivery")
     prompt = ("You are working in a disposable Git worktree of an existing local project.\n"
               "Change requirement:\n" + spec["goal"].strip() + "\n\n"
               "Allowed paths (only these may change):\n" +
@@ -814,7 +819,7 @@ def _prepare_into(spec, spec_path, out, route=None, material=None):
                           "terminate_on_timeout": True}}, ensure_ascii=True)
 
     derived = {
-        "created_at": monitor_task.utc_now(),
+        "artifact_layout": 1, "created_at": created_at,
         "work_root": str(out),
         "source": {"path": str(repository), "realpath": str(Path(repository).resolve()),
                    "head": head, "branch": source_branch, "remote": remote,
@@ -1143,6 +1148,19 @@ def execute_plan(plan_path, *, resume=False, locked=False):
             return execute_plan(plan_path, resume=resume, locked=True)
         finally:
             release_lock(path, token)
+    import artifact_lifecycle as artifacts
+    if "artifact_layout" not in plan["derived"] or (
+            not resume and (Path(plan["derived"]["work_root"]) / "run.json").exists()):
+        return _execute_locked(plan, resume)
+    with artifacts.session(plan):
+        result = _execute_locked(plan, resume)
+    if result.get("status") in ("LANDED", "ACCEPTED_NOT_LANDED"):
+        artifacts.archive_accepted(plan)
+        artifacts.clean(plan, apply=True)
+    return result
+
+
+def _execute_locked(plan, resume):
     from task_handoff import check_writer
     check_writer(plan)
     if "handoff_origin" in plan["spec"]:
