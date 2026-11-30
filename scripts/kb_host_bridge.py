@@ -209,7 +209,8 @@ def material_grants(state, project_root, token, task_id):
         grants = _config(state)['projects'][project]['tasks'][task_id]['source_grants'].get(actor, {})
         refs = []
         for kind, op in [('note', 'kb.evidence.text'), ('pdf', 'kb.evidence.pdf')]:
-            if op not in deployed[1]:
+            import capability_policy
+            if capability_policy.rules(state)['knowledge.' + kind] != 'resident' or op not in deployed[1]:
                 continue
             for key in sorted(grants.get(op, {})):
                 try:

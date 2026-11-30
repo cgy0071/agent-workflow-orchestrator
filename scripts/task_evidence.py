@@ -75,17 +75,22 @@ class KnowledgeReadFacade:
     def read(self, kind, key, *, precise=True):
         if kind not in self.credentials:
             raise PermissionError("source unavailable")
+        import capability_policy
+        capability_policy.require(self.api.state, self.task, "knowledge." + kind)
         return materials.load(self.api, self.credentials[kind], kind, key, self.task, precise=precise)
 
     def search(self, query, refs=None, provider="lsa", limit=5, *, scorer=materials.score, legacy=False):
         self.identity()
         auto = refs is None
+        import capability_policy
+        tiers = capability_policy.rules(self.api.state)
+        visible = {k: v for k, v in self.credentials.items() if tiers["knowledge." + k] == "resident"}
         if auto:
-            refs = materials.discover(self.api, self.credentials, self.task)
+            refs = [r for r in materials.discover(self.api, visible, self.task) if r[0] in visible]
         reader = lambda kind, key: self.read(kind, key, precise=not legacy)
         result = materials.packet(reader, refs, query, provider, limit, scorer=scorer,
                                   automatic=auto)
-        if auto and materials.discover(self.api, self.credentials, self.task) != refs:
+        if auto and [r for r in materials.discover(self.api, visible, self.task) if r[0] in visible] != refs:
             raise ValueError("discovery changed during search")
         return result
 

@@ -1755,6 +1755,8 @@ def reviewer_turn(plan, label, prompt, files, worktree=None, sandbox=None):
     attempt_path = _review_attempt_path(plan, label)
     attempt = load_journal(attempt_path)
     if attempt is None:
+        import capability_policy
+        capability_policy.worker(d["paths"]["state"], d["task_id"], d["reviewer_spec"])
         _require(not out_dir.exists(), label,
                  "review output directory exists without an attempt record; refusing to reuse it")
         out_dir.mkdir(parents=True)
@@ -2435,6 +2437,7 @@ def status(plan_path):
         except Exception as exc:
             bridges[name] = {"status": "unavailable", "error": str(exc)}
     return {
+        "capability_tiers": __import__("capability_policy").summary(state),
         "status": "STATUS", "plan_sha256": plan["plan_sha256"],
         "continuity": dict(task_continuity.card(journal, reviews, task, merge_row,
                                            bridges["worker"], d["attempt_id"], d["nonce"]),

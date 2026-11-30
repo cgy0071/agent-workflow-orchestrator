@@ -140,8 +140,12 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("harness", choices=("claude", "codex", "agy"),
                         help="claude: one DS marker; codex: local app-server handshake; agy: local version")
+    parser.add_argument("--state")
+    parser.add_argument("--task")
     args = parser.parse_args(argv)
     try:
+        import capability_policy
+        capability_policy.require(args.state, args.task, "cli." + args.harness)
         with tempfile.TemporaryDirectory(prefix="awo-probe-") as tmp:
             cwd = Path(tmp) / "empty"
             cwd.mkdir()

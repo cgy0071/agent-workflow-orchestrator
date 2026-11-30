@@ -1109,6 +1109,8 @@ def dispatch_assignment(state, assignment_id, actor, version, context="main", *,
                     "send_state": intent["send_state"], "sent": False}
         transport = transport or monitor.Transport(contract["request"])
         _send_gates(con, project_id, assignment, intent, contract, actor, version, expected_epoch, transport)
+        import capability_policy
+        capability_policy.worker(state, assignment["task_id"], contract["request"]["worker"])
         if assignment["workspace_id"]:
             from workspace_manager import mark_workspace_active
             mark_workspace_active(con, assignment["workspace_id"])

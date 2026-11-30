@@ -77,6 +77,10 @@ def retrieve(gateway, token, refs, query, backend, skill_path=None):
         raise RetrievalError("invalid_query")
     if not 1 <= len(refs) <= 16 or len(set(refs)) != len(refs):
         raise RetrievalError("invalid_document_selection")
+    import capability_policy
+    state = getattr(gateway, "state", None)
+    if capability_policy.rules(state)["knowledge.doc"] != "resident":
+        capability_policy.require(state, gateway.principal(token).get("task_id"), "knowledge.doc")
     binding = load_skill(skill_path) if skill_path else None
     rows = {ref: read_document(gateway, token, ref) for ref in refs}
     ranked = rank(rows, words, backend)

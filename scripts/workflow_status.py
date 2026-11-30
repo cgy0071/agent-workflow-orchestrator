@@ -208,7 +208,8 @@ def summarize(state, task=None, stale_after=900, now=None):
         raise ValueError("unknown task")
     selected = [row for key, row in sorted(rows.items()) if task is None or key == task]
     from executor_visibility import overview
-    return {"read_only": True, "executor_overview": overview(state, raw["tasks"], task=task),
+    import capability_policy
+    return {"capability_tiers": capability_policy.summary(state), "read_only": True, "executor_overview": overview(state, raw["tasks"], task=task),
             "tasks": selected, "resource_capacities": raw["resources"],
             "claims": raw["claims"], "alerts": [{"task_id": row["task_id"], "warnings": row["warnings"]}
                                                for row in selected if row["warnings"]]}
@@ -408,6 +409,8 @@ def format_text(summary):
                      "; reviews: " + (", ".join(row["review_verdicts"]) or "none"))
         if row.get("blocking_reason"): lines.append("  reason: " + row["blocking_reason"])
         if row["warnings"]: lines.append("  warnings: " + ", ".join(row["warnings"]))
+    for tier, keys in summary.get("capability_tiers", {}).items():
+        lines.append("Capabilities " + tier + ": " + (", ".join(keys) or "-"))
     view = summary.get("executor_overview", {})
     for item in view.get("registered", []):
         lines.append("Executor: " + " | ".join(item.values()))

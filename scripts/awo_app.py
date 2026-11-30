@@ -53,8 +53,14 @@ def main(argv=None):
         return discover(argv[1:])
     operation = parser.parse_args(argv[:1]).operation
     if operation == "capabilities":
-        argparse.ArgumentParser(prog="awo_app.py capabilities").parse_args(argv[1:])
-        print(json.dumps({"protocol": 1, "capabilities": ["profile", "maid", "prepare", "start", "status", "recover", "schedule", "evidence-draft", "session", "rework", "discover-cli"]}))
+        p = argparse.ArgumentParser(prog="awo_app.py capabilities")
+        p.add_argument("--state")
+        state = p.parse_args(argv[1:]).state
+        visible = {}
+        if state:
+            import capability_policy
+            visible["available"] = capability_policy.summary(state)["resident"]
+        print(json.dumps({"protocol": 1, "capabilities": ["profile", "maid", "prepare", "start", "status", "recover", "schedule", "evidence-draft", "session", "rework", "discover-cli"], **visible}))
         return 0
     if operation in ("prepare", "start", "status", "recover", "session", "rework"):
         from awo_app_operations import main as operations_main
