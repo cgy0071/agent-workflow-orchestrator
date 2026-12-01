@@ -124,4 +124,4 @@ python -B scripts/awo_project.py materials --state <状态目录> --project-root
 - [Windows 测试与发布排错指南](docs/troubleshooting-windows.zh-CN.md)
 - [更新记录（CHANGELOG）](CHANGELOG.zh-CN.md)
 
-对于控制器已验收的原生 V2 任务，可运行 `python -B scripts/workflow_control.py --state STATE procedure-candidate --task TASK` 输出 JSON 流程草案。命令以只读方式打开账本，核验独立评审并重新计算交付物摘要。输出仅含预定义步骤，不含任务原文或路径，也不会安装或执行技能。
+对于控制器已验收的原生 V2 任务，可运行 `python -B scripts/workflow_control.py --state STATE procedure-candidate --task TASK` 输出 JSON 流程草案。命令以只读方式打开账本，核验独立评审并重新计算交付物摘要。流程依据已核验的交付文件名选择适用于源代码、Python 回归测试、文档或表格数据的预定义步骤，不含任务原文或路径，也不会安装或执行技能。

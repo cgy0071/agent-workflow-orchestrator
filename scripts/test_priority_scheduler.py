@@ -365,6 +365,28 @@ class PrioritySchedulerTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, '^Verified independent acceptance is required.$'):
             candidate(self.state, 'T-A')
 
+    def test_procedure_candidate_varies_with_verified_delivery_type(self):
+        from procedure_candidate import candidate
+        self.finished()
+        docs = candidate(self.state, 'T-A')['steps']
+        self.assertTrue(any('relative links' in step for step in docs))
+
+        request = self.request('ATTEMPT-T-B', 'second')
+        filename = 'test_private_contract.py'
+        request['completion']['artifacts'] = [filename]
+        self.enqueue('T-B', 'second', request=request)
+        aid = self.claim(task_id='T-B', expected_revision=2)['assignment_id']
+        self.dispatch(aid)
+        (Path(request['cwd']) / filename).write_text('private payload', encoding='utf-8')
+        completion = self.reconcile(aid)
+        self.review(completion, request)
+        self.close(aid, completion)
+        tests = candidate(self.state, 'T-B')['steps']
+        self.assertTrue(any('regression tests' in step for step in tests))
+        self.assertFalse(any('relative links' in step for step in tests))
+        for private in (filename, 'private payload', request['nonce'], request['cwd'], aid):
+            self.assertNotIn(private, json.dumps(tests))
+
     def test_controller_close_requires_review_and_cannot_replay(self):
         aid, request, completion = self.ready()
         before = self.snapshot()

@@ -1,6 +1,7 @@
 """Produce a content-free procedure outline from a native controller closure."""
 import json
 import sqlite3
+from pathlib import Path
 
 import awo_service as service
 import merge_queue
@@ -50,10 +51,24 @@ def _candidate(con, task):
     if (not files or len(files) != len(evidence) or any(item["sealed"] != 1 for item in evidence)
             or sorted(tuple(item)[:5] for item in evidence) != expected):
         raise ValueError
+    frozen = con.execute("SELECT data FROM tasks WHERE id=?", (row["legacy_task_id"],)).fetchone()
+    request = json.loads(frozen["data"])["request"]
+    binding = request["completion"]["binding_artifact"]
+    binding_path = (Path(request["cwd"]) / (binding if isinstance(binding, str) else binding["path"])).resolve()
+    deliverables = [path for path, *_ in files if path != binding_path]
+    suffixes = {path.suffix.lower() for path in deliverables}
     steps = ["Freeze the expected deliverables and their completion criteria.",
              "Bind the delivery receipt to the task attempt."]
     if len(files) > 1:
         steps.append("Verify the digest of each delivered artifact against the receipt.")
+    if suffixes & {".py", ".js", ".ts", ".rs", ".go", ".java", ".c", ".cpp"}:
+        steps.append("Exercise the changed behavior through its public entry point and record the result.")
+    if any(path.name.lower().startswith("test_") and path.suffix.lower() == ".py" for path in deliverables):
+        steps.append("Run the delivered regression tests against the changed behavior and record the outcome.")
+    if suffixes & {".md", ".rst", ".adoc"}:
+        steps.append("Render the documentation and check its examples and relative links.")
+    if suffixes & {".csv", ".tsv"}:
+        steps.append("Check the table headers, field counts and missing values against the delivery contract.")
     steps.extend(["Obtain an independent review of the sealed delivery.",
                   "Confirm the controller closed the accepted assignment."])
     return {"kind": "procedure_candidate", "steps": steps}
