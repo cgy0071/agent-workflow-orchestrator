@@ -9,6 +9,7 @@ import json
 from pathlib import Path
 import re
 import sqlite3
+import sys
 import uuid
 
 TASK_ID = re.compile(r"[A-Za-z0-9._-]{1,64}\Z")
@@ -500,6 +501,9 @@ def guard(con, actor, version, context, action):
     allowed = permissions if permissions is not None else default
     if action not in allowed or value["mode"] not in ("controller", "reviewer") or (action == "dispatch" and value["mode"] != "controller"):
         raise ValueError("actor does not hold controller permission for " + action)
+    if sys.platform == "win32" and value["spec"]["adapter"] == "herdr":
+        from herdr_caller import verify
+        verify(value["spec"])
     return value
 
 
@@ -901,6 +905,9 @@ def main():
         sub.add_parser(name)
     sub.choices["label-panes"].add_argument("--force", action="store_true")
     status_cmd = sub.add_parser("status")
+    caller = sub.add_parser("verify-caller", help="check this bound Windows Herdr caller without dispatching")
+    caller.add_argument("--actor", required=True)
+    caller.add_argument("--version", type=int, required=True)
     inspect_cmd = sub.add_parser("inspect"); inspect_cmd.add_argument("--task", required=True)
     proc = sub.add_parser("procedure-candidate", help="derive a read-only outline from an accepted V2 task")
     proc.add_argument("--task", required=True)
@@ -949,6 +956,21 @@ def main():
         result = task_history(args.state, args.task)
         if args.format == "text":
             print(format_history(result)); return
+    elif args.command == "verify-caller":
+        uri = (Path(args.state) / "workflow.sqlite3").resolve().as_uri() + "?mode=ro"
+        with sqlite3.connect(uri, uri=True) as con:
+            row = con.execute("SELECT data FROM bindings WHERE id=? AND version=? AND status='active'",
+                              (args.actor, args.version)).fetchone()
+            value = json.loads(row[0]) if row else {}
+            if (sys.platform != "win32" or value.get("mode") not in ("controller", "reviewer")
+                    or value["spec"]["adapter"] != "herdr"):
+                parser.exit(2, "No matching active Windows Herdr controller or reviewer binding.\n")
+            from herdr_caller import verify
+            try:
+                verify(value["spec"])
+            except ValueError as exc:
+                parser.exit(2, str(exc) + "\n")
+            result = {"verified": True, "method": "windows-process-chain"}
     elif args.command == "roles": result = roles(args.state)
     elif args.command == "label-panes": result = label_panes(args.state, force=args.force)
     elif args.command in ("status", "inspect"):
