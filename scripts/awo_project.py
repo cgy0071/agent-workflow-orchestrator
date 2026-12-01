@@ -2,6 +2,7 @@
 import sys
 
 COMMANDS = {
+    "inbox": ("local_report_inbox", "Wait for and archive one local secretary report"),
     "gc": ("artifact_lifecycle", "Preview or reclaim settled task artifacts"),
     "confirm-capability": ("capability_policy", "Confirm one task-scoped capability invocation"),
     "materials": ("material_packets", "Search authorized document and task-source excerpts"),

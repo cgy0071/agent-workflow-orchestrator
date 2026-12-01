@@ -124,3 +124,7 @@ Append the operations below to `python -B scripts/awo_app.py`. THREAD is the run
 - [Changelog](CHANGELOG.md)
 
 For a native V2 task accepted by the controller, run `python -B scripts/workflow_control.py --state STATE procedure-candidate --task TASK` to print a JSON procedure outline. The command opens the ledger read-only, checks the independent review and rehashes the sealed delivery. The outline selects predefined checks for source code, Python regression tests, documentation, or tabular data using verified delivery filenames and contains no task text or paths. Installation and execution are outside this command.
+
+## Secretary inbox
+
+Use the repository command instead of a custom listener: `python scripts/awo_project.py inbox wait --dir INBOX --archive INBOX/read`. Wait locally for one UTF-8 Markdown or JSON report, archive it, and return its contents. Call again for the next report. Use unique filenames and publish by atomic rename. Both directories must share a filesystem with hard-link support. Exit codes: 0 received, 1 timed out, 2 error. If interrupted before reporting to the user, recover the report from the archive.

@@ -48,6 +48,9 @@ def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("operation", choices=("capabilities", "profile", "maid", "prepare", "start", "status", "recover", "schedule", "evidence-draft", "session", "rework"))
+    if argv[:1] == ["inbox"]:
+        from local_report_inbox import main as inbox_main
+        return inbox_main(argv[1:])
     if argv[:1] == ["discover-cli"]:
         from cli_lanes import main as discover
         return discover(argv[1:])
@@ -60,7 +63,7 @@ def main(argv=None):
         if state:
             import capability_policy
             visible["available"] = capability_policy.summary(state)["resident"]
-        print(json.dumps({"protocol": 1, "capabilities": ["profile", "maid", "prepare", "start", "status", "recover", "schedule", "evidence-draft", "session", "rework", "discover-cli"], **visible}))
+        print(json.dumps({"protocol": 1, "capabilities": ["profile", "maid", "prepare", "start", "status", "recover", "schedule", "evidence-draft", "session", "rework", "discover-cli", "inbox"], **visible}))
         return 0
     if operation in ("prepare", "start", "status", "recover", "session", "rework"):
         from awo_app_operations import main as operations_main
