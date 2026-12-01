@@ -122,3 +122,5 @@ Append the operations below to `python -B scripts/awo_app.py`. THREAD is the run
 
 ### Release history
 - [Changelog](CHANGELOG.md)
+
+For a native V2 task accepted by the controller, run `python -B scripts/workflow_control.py --state STATE procedure-candidate --task TASK` to print a JSON procedure outline. The command opens the ledger read-only, checks the independent review and rehashes the sealed delivery. The outline uses predefined steps and contains no task text or paths. Installation and execution are outside this command.

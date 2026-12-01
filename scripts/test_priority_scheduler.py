@@ -346,6 +346,25 @@ class PrioritySchedulerTests(unittest.TestCase):
         self.assertEqual(len((self.root / 'worker-executor' / 'sends.jsonl').read_text().splitlines()), 1)
         self.assertFalse((self.root / 'worker-second' / 'sends.jsonl').exists())
 
+    def test_procedure_candidate_requires_closed_verified_delivery(self):
+        from procedure_candidate import candidate
+        aid, request, completion = self.ready()
+        self.review(completion, request)
+        with self.assertRaises(ValueError):
+            candidate(self.state, 'T-A')
+        self.close(aid, completion)
+        outline = candidate(self.state, 'T-A')
+        self.assertEqual(outline['kind'], 'procedure_candidate')
+        self.assertIn('Verify the digest', ' '.join(outline['steps']))
+        for private in ('T-A', request['nonce'], str(self.root), aid):
+            self.assertNotIn(private, json.dumps(outline))
+        with self.assertRaises(ValueError):
+            candidate(self.state, 'other')
+        path = self.rows('SELECT path FROM v2_evidence')[0]['path']
+        Path(path).write_text('tampered')
+        with self.assertRaisesRegex(ValueError, '^Verified independent acceptance is required.$'):
+            candidate(self.state, 'T-A')
+
     def test_controller_close_requires_review_and_cannot_replay(self):
         aid, request, completion = self.ready()
         before = self.snapshot()

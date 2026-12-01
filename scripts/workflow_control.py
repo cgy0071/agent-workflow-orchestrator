@@ -902,6 +902,8 @@ def main():
     sub.choices["label-panes"].add_argument("--force", action="store_true")
     status_cmd = sub.add_parser("status")
     inspect_cmd = sub.add_parser("inspect"); inspect_cmd.add_argument("--task", required=True)
+    proc = sub.add_parser("procedure-candidate", help="derive a read-only outline from an accepted V2 task")
+    proc.add_argument("--task", required=True)
     history_cmd = sub.add_parser("history", help="one task's timeline and follow-up chain, read-only")
     history_cmd.add_argument("--task", required=True)
     history_cmd.add_argument("--format", choices=("json", "text"), default="text")
@@ -936,6 +938,12 @@ def main():
                                                  args.context, args.file, args.verdict)
     elif args.command == "next-check": result = next_gate(args.state, args.event, args.actor, args.version, args.context)
     elif args.command == "deliver": result = deliver_event(args.state, args.event, Transport({}))
+    elif args.command == "procedure-candidate":
+        from procedure_candidate import candidate
+        try:
+            result = candidate(args.state, args.task)
+        except ValueError as exc:
+            parser.exit(1, str(exc) + "\n")
     elif args.command == "history":
         from workflow_status import format_history, task_history
         result = task_history(args.state, args.task)
