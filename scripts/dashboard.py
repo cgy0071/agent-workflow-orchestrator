@@ -423,6 +423,11 @@ svg line.grid { stroke:var(--line); stroke-width:1 } svg text.axis { font-size:1
   tr.task-row td:first-child,tr.task-row td:nth-child(6) { grid-column:1 / -1 }
   tr.task-row td:first-child { font-weight:800 }
   tr.detail-row td { border:0; padding:7px 0 } }
+#executor-view { display:flex; flex-wrap:wrap; align-items:baseline; gap:.35rem 1rem }
+#executor-view summary { cursor:pointer }
+#executor-view details[open] { flex-basis:100% }
+.executor-list { max-height:min(10rem,25vh); overflow:auto; overflow-wrap:anywhere }
+.executor-warning { color:var(--warn); font-weight:600 }
 </style>
 </head>
 <body>
@@ -458,7 +463,12 @@ svg line.grid { stroke:var(--line); stroke-width:1 } svg text.axis { font-size:1
     <p id="picker-error" class="error" role="alert"></p></section>
   <div class="grid" id="main">
     <section class="panel wide"><h2>Capability tiers</h2><div id="tiers-view"></div></section>
-    <section class="panel wide"><h2>Executor overview</h2><div id="executor-view"></div></section>
+    <section class="panel wide"><h2>Executor overview</h2><div id="executor-view">
+      <details><summary id="executor-count"></summary><div class="executor-list" id="executor-list"></div></details>
+      <span id="executor-health"></span><span id="executor-no-warnings">0 unregistered alerts</span>
+      <details id="executor-alerts" hidden><summary id="executor-alert-count" class="executor-warning"></summary>
+        <div class="executor-list" id="executor-alert-list"></div></details>
+    </div></section>
     <section class="panel wide"><h2>Current workflow capabilities</h2><div class="cards" id="capabilities"></div></section>
     <section class="panel wide hidden" id="chat-panel"><div class="panel-head"><h2>Chat with a role</h2>
       <span class="panel-caption" id="chat-caption">Sent by the bound controller</span></div>
@@ -1266,12 +1276,20 @@ svg line.grid { stroke:var(--line); stroke-width:1 } svg text.axis { font-size:1
     capability('Client bindings', [['Recognized active clients', cap.clients.join(', ') || 'None recorded']],
       'Native Claude uses Kedaya DeepSeek Flash. Bindings do not verify login or a live model session.');
     id('tiers-view').textContent = Object.entries(data.capability_tiers || {}).map(([k,v]) => k + ': ' + (v.join(', ') || '-')).join(' | ');
-    const view = data.executor_overview || {}, executorBox = id('executor-view');
-    executorBox.replaceChildren();
-    add(executorBox, 'h3', '', 'Registered executors');
-    for (const r of view.registered || []) add(executorBox, 'div', '', [r.role, r.type, r.client, r.directory, r.locator, r.verification].join(' | '));
-    add(executorBox, 'h3', '', 'Unregistered sources');
-    for (const w of view.warnings || []) add(executorBox, 'div', '', w.source + ' | ' + w.locator + ' | Inspect before review');
+    const view = data.executor_overview || {}, registered = view.registered || [], warnings = view.warnings || [];
+    const online = registered.filter(r => r.verification === 'online').length;
+    const abnormal = registered.filter(r => ['offline', 'pane_reused'].includes(r.verification)).length;
+    id('executor-count').textContent = 'Registered executors: ' + registered.length;
+    id('executor-health').textContent = online + ' online / ' + abnormal + ' abnormal / ' +
+      (registered.length - online - abnormal) + ' unverified';
+    const list = id('executor-list'), alerts = id('executor-alert-list');
+    list.replaceChildren(); alerts.replaceChildren();
+    for (const r of registered) add(list, 'div', '', [r.role, r.type, r.client, r.directory, r.locator, r.verification].join(' | '));
+    id('executor-alerts').hidden = !warnings.length;
+    if (!warnings.length) id('executor-alerts').open = false;
+    id('executor-no-warnings').hidden = !!warnings.length;
+    id('executor-alert-count').textContent = 'Unregistered alerts: ' + warnings.length;
+    for (const w of warnings) add(alerts, 'div', '', w.source + ' | ' + w.locator + ' | Inspect before review');
     const resources = id('resources'); resources.replaceChildren();
     const caps = data.resource_capacities;
     if (!Object.keys(caps).length) add(resources, 'p', 'muted', 'No named resource limits are set for this workflow.');
