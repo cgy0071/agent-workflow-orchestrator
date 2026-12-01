@@ -125,3 +125,7 @@ python -B scripts/awo_project.py materials --state <状态目录> --project-root
 - [更新记录（CHANGELOG）](CHANGELOG.zh-CN.md)
 
 对于控制器已验收的原生 V2 任务，可运行 `python -B scripts/workflow_control.py --state STATE procedure-candidate --task TASK` 输出 JSON 流程草案。命令以只读方式打开账本，核验独立评审并重新计算交付物摘要。流程依据已核验的交付文件名选择适用于源代码、Python 回归测试、文档或表格数据的预定义步骤，不含任务原文或路径，也不会安装或执行技能。
+
+## 秘书收件与签收
+
+秘书使用仓库命令（不要另写监听脚本）：`python scripts/awo_project.py inbox wait --dir INBOX --archive INBOX/read`。默认在本地等待一份 UTF-8 Markdown 或 JSON 简报，签收入档后返回内容，再调用即可等待下一份。收件箱和归档目录须在支持硬链接的同一文件系统。发送方用唯一文件名，从临时文件原子改名投递。退出码 0 表示已签收，1 表示超时，2 表示错误。归档可用于找回已签收但未播报的简报。
