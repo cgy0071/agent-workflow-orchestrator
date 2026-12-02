@@ -2601,12 +2601,26 @@ class DashboardHandler(BaseHTTPRequestHandler):
             return
         path = urlsplit(self.path).path
         if path == "/":
-            body = HTML.replace("__CSP_NONCE__", self.server.csp_nonce).replace("__I18N_ZH__", I18N_ZH).encode("utf-8")
+            page = HTML
+            if getattr(self.server, "board_index", None):
+                from board_page import PAGE
+                page = PAGE
+            body = page.replace("__CSP_NONCE__", self.server.csp_nonce).replace("__I18N_ZH__", I18N_ZH).encode("utf-8")
             self._headers(200, "text/html; charset=utf-8", len(body))
             self.wfile.write(body)
             return
         if not self._token():
             self._error(403, "invalid dashboard token")
+            return
+        if getattr(self.server, "board_index", None):
+            if path != "/api/board":
+                return self._error(404, "not found")
+            from project_board import load
+            try:
+                key = parse_qs(urlsplit(self.path).query).get("project", [None])[0]
+                self._json(200, load(self.server.board_index, key))
+            except (KeyError, TypeError, ValueError, OSError):
+                self._error(404, "project or index unavailable")
             return
         if path == "/api/artifacts":
             try:
@@ -2644,6 +2658,8 @@ class DashboardHandler(BaseHTTPRequestHandler):
             self._error(500, "status read failed")
 
     def do_POST(self):
+        if getattr(self.server, "board_index", None):
+            return self._error(405, "read-only board")
         raw = self._read_raw()
         if not self._host():
             self._error(403, "invalid Host")
@@ -2719,6 +2735,7 @@ def open_server(host, port, state, **options):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--index", type=Path, help="read-only multi-project index")
     parser.add_argument("--state", help="workflow state directory; omit to choose one in the page")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--lan", metavar="ADDRESS", help="listen on a private IPv4 address over HTTPS; use auto only when unique")
@@ -2743,6 +2760,10 @@ def main(argv=None):
     parser.add_argument("--tasks-root")
     args = parser.parse_args(argv)
     try:
+        if args.index and (args.state or args.allow_dispatch or args.allow_manage or args.allow_chat):
+            raise ValueError("--index is a separate read-only view")
+        if args.index and not args.index.is_file():
+            raise ValueError("project index not found")
         if bool(args.tls_cert) != bool(args.tls_key):
             raise ValueError("--tls-cert and --tls-key must be provided together")
         if args.lan is None and (args.tls_cert or args.lan_allow_control):
@@ -2762,6 +2783,7 @@ def main(argv=None):
                              public_origins=args.public_origin, remote_users=args.tailscale_user, lan_tls=lan_tls)
     except (ValueError, OSError, ssl.SSLError) as exc:
         parser.exit(2, "dashboard: " + str(exc) + "\n")
+    server.board_index = args.index
     with server:
         url = server.origin() + "/#" + server.token
         print(("Dashboard (LAN): " if server.lan_tls else "Dashboard: ") + url, flush=True)
